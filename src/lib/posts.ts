@@ -102,3 +102,60 @@ export function getPostBySlug(
 ): Post | undefined {
   return getAllPosts(options).find((post) => post.slug === slug);
 }
+
+
+export interface TagSummary {
+  name: string;
+  slug: string;
+  count: number;
+}
+
+// Convert a tag name into a URL-friendly slug.
+export function createTagSlug(tag: string): string {
+  return tag
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+// Get every unique tag used by the available posts.
+export function getAllTags(): string[] {
+  const posts = getAllPosts();
+
+  const tags = posts.flatMap((post) => post.tags);
+
+  return [...new Set(tags)].sort((a, b) =>
+    a.localeCompare(b),
+  );
+}
+
+// Get each tag with the number of posts using it.
+export function getTagCounts(): TagSummary[] {
+  const posts = getAllPosts();
+
+  const counts = new Map<string, number>();
+
+  for (const post of posts) {
+    for (const tag of new Set(post.tags)) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+  }
+
+  return Array.from(counts.entries())
+    .map(([name, count]) => ({
+      name,
+      slug: createTagSlug(name),
+      count,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Find all posts belonging to a particular tag.
+export function getPostsByTag(tagSlug: string): Post[] {
+  return getAllPosts().filter((post) =>
+    post.tags.some(
+      (tag) => createTagSlug(tag) === tagSlug,
+    ),
+  );
+}
